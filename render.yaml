@@ -4,6 +4,7 @@ services:
     name: blockrush
     runtime: node
     plan: free
+    region: singapore   # 한국에서 가장 가까운 지역 (지연 시간 ↓)
     buildCommand: npm install
     startCommand: npm start
     healthCheckPath: /healthz
