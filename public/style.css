@@ -486,9 +486,11 @@ input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accent);
 
 .toast {
   position: fixed;
-  left: 50%;
+  left: 0;
+  right: 0;
+  margin: 0 auto;
+  width: fit-content;
   bottom: calc(24px + env(safe-area-inset-bottom));
-  transform: translateX(-50%);
   z-index: 60;
   max-width: calc(100% - 32px);
   background: rgba(28, 36, 66, 0.96);
@@ -504,9 +506,11 @@ input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accent);
 
 .net-banner {
   position: fixed;
-  left: 50%;
-  top: calc(10px + env(safe-area-inset-top));
-  transform: translateX(-50%);
+  left: 0;
+  right: 0;
+  margin: 0 auto;
+  width: fit-content;
+  top: calc(6px + env(safe-area-inset-top));
   z-index: 70;
   max-width: calc(100% - 32px);
   background: rgba(255, 84, 112, 0.95);
