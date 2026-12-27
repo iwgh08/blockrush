@@ -1,0 +1,10 @@
+# Render 배포 설정 (New → Blueprint 에서 이 저장소를 고르면 자동으로 읽힘)
+services:
+  - type: web
+    name: blockrush
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /healthz
+    autoDeploy: true

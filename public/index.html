@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0a0d18">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="블록러시">
+<meta name="description" content="친구들과 핸드폰으로 하는 실시간 블록 대전 게임">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>블록러시</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- 홈 -->
+  <section id="screen-home" class="screen active">
+    <div class="scroll center-col">
+      <div class="logo-blocks" aria-hidden="true">
+        <i style="--c:#3ec5f0"></i><i style="--c:#c45cf0"></i><i style="--c:#f5cf3d"></i><i style="--c:#f0506e"></i>
+      </div>
+      <h1 class="logo">블록<span>러시</span></h1>
+      <p class="sub">친구들과 실시간 블록 대전</p>
+
+      <label class="field">
+        <span>닉네임</span>
+        <input id="name-input" maxlength="12" autocomplete="off" spellcheck="false" placeholder="닉네임을 입력하세요">
+      </label>
+
+      <button id="btn-create" class="btn primary">방 만들기</button>
+      <div class="join-row">
+        <input id="code-input" maxlength="4" autocomplete="off" spellcheck="false" autocapitalize="characters" placeholder="방 코드">
+        <button id="btn-join" class="btn">입장</button>
+      </div>
+      <button id="btn-zen" class="btn">젠 모드 <small>혼자 연습</small></button>
+
+      <div class="row">
+        <button id="btn-settings" class="btn ghost">⚙ 설정</button>
+        <button id="btn-fullscreen" class="btn ghost">⛶ 전체화면</button>
+      </div>
+      <p class="tip">처음이라면: 한 명이 <b>방 만들기</b> → <b>초대 링크</b>를 친구들에게 보내기 → 다 들어오면 <b>게임 시작</b></p>
+    </div>
+  </section>
+
+  <!-- 대기실 -->
+  <section id="screen-lobby" class="screen">
+    <header class="bar">
+      <button id="btn-leave" class="btn small ghost">← 나가기</button>
+      <span class="bar-title">대기실</span>
+      <button id="btn-lobby-settings" class="btn small ghost" aria-label="설정">⚙</button>
+    </header>
+    <div class="scroll center-col">
+      <div class="room-box">
+        <div class="room-label">방 코드</div>
+        <div id="room-code" class="room-code">----</div>
+        <button id="btn-invite" class="btn small primary">초대 링크 보내기</button>
+      </div>
+
+      <h3 class="list-title">플레이어 <span id="player-count"></span></h3>
+      <ul id="player-list" class="player-list"></ul>
+
+      <div class="lobby-actions">
+        <button id="btn-ready" class="btn big">준비</button>
+        <button id="btn-start" class="btn primary big">바로 시작</button>
+      </div>
+      <p id="lobby-hint" class="hint"></p>
+
+      <div class="chat">
+        <ul id="chat-log" class="chat-log" aria-live="polite"></ul>
+        <form id="chat-form" class="chat-form" autocomplete="off">
+          <input id="chat-input" maxlength="120" placeholder="메시지 보내기" enterkeyhint="send">
+          <button type="submit" class="btn small primary">전송</button>
+        </form>
+      </div>
+
+      <div id="last-results" class="last-results" hidden></div>
+
+      <div class="opts">
+        <label class="opt">
+          <span>공격 대상</span>
+          <select id="target-select">
+            <option value="even">균등 — 덜 공격받은 사람</option>
+            <option value="random">랜덤</option>
+            <option value="kos">KO 노리기 — 가장 위험한 사람</option>
+            <option value="payback">반격 — 나를 공격한 사람</option>
+          </select>
+        </label>
+        <label class="opt check">
+          <input type="checkbox" id="allspin-toggle">
+          <span>올스핀 <small>T 말고 다른 블록 스핀도 인정 (방장만 변경)</small></span>
+        </label>
+      </div>
+    </div>
+  </section>
+
+  <!-- 게임 -->
+  <section id="screen-game" class="screen" data-opps="0">
+    <div class="g-bar">
+      <button id="btn-menu" class="icon-btn" aria-label="메뉴">☰</button>
+      <span id="g-title" class="g-title"></span>
+      <button id="btn-target" class="chip" hidden></button>
+    </div>
+    <div id="opp-wrap"><canvas id="opp-canvas"></canvas></div>
+    <div id="board-wrap"><canvas id="board-canvas"></canvas></div>
+    <!-- 키보드와 같은 배치: 왼쪽 A / Z X C / Space, 오른쪽 방향키 -->
+    <div class="pad pad-rot">
+      <button data-act="r180" class="k-a" aria-label="180도 회전 (A)"><b>A</b><small>180°</small></button>
+      <button data-act="ccw" class="k-z" aria-label="반시계 회전 (Z)"><b>Z</b><small>반시계</small></button>
+      <button data-act="cw" class="k-x" aria-label="시계 회전 (X)"><b>X</b><small>시계</small></button>
+      <button data-act="hold" class="k-c" aria-label="홀드 (C)"><b>C</b><small>홀드</small></button>
+      <button data-act="hard" class="k-space" aria-label="하드드롭 (Space)"><b>Space</b><small>하드드롭</small></button>
+    </div>
+    <div class="pad pad-move">
+      <button data-act="cw" class="k-up" aria-label="시계 회전 (위)"><b>▲</b><small>시계</small></button>
+      <button data-act="left" class="k-left" aria-label="왼쪽"><b>◀</b></button>
+      <button data-act="soft" class="k-down" aria-label="소프트드롭 (아래)"><b>▼</b><small>소프트</small></button>
+      <button data-act="right" class="k-right" aria-label="오른쪽"><b>▶</b></button>
+    </div>
+    <canvas id="fx-canvas" aria-hidden="true"></canvas>
+  </section>
+
+  <!-- 설정 -->
+  <section id="screen-settings" class="screen">
+    <header class="bar">
+      <button id="btn-settings-back" class="btn small ghost">← 뒤로</button>
+      <span class="bar-title">설정</span>
+      <span class="bar-spacer"></span>
+    </header>
+    <div class="scroll center-col settings">
+      <h3>조작 감도</h3>
+      <label class="set-row">
+        <span>DAS <small>꾹 눌렀을 때 연속 이동이 시작되기까지</small></span>
+        <input type="range" data-setting="das" min="40" max="300" step="5">
+        <output data-out="das" data-unit="ms"></output>
+      </label>
+      <label class="set-row">
+        <span>ARR <small>연속 이동 속도 (0 = 벽까지 순간이동)</small></span>
+        <input type="range" data-setting="arr" min="0" max="100" step="5">
+        <output data-out="arr" data-unit="ms"></output>
+      </label>
+      <label class="set-row">
+        <span>소프트드롭 속도</span>
+        <select data-setting="sdf">
+          <option value="10">느림</option>
+          <option value="20">보통</option>
+          <option value="40">빠름</option>
+          <option value="80">아주 빠름</option>
+          <option value="inf">즉시 (바닥까지)</option>
+        </select>
+      </label>
+
+      <h3>화면 버튼</h3>
+      <label class="set-row">
+        <span>버튼 표시</span>
+        <select data-setting="showButtons">
+          <option value="auto">자동 (터치 기기에서만)</option>
+          <option value="on">항상</option>
+          <option value="off">숨기기 (키보드)</option>
+        </select>
+      </label>
+      <label class="set-row">
+        <span>버튼 크기</span>
+        <select data-setting="btnSize">
+          <option value="s">작게</option>
+          <option value="m">보통</option>
+          <option value="l">크게</option>
+        </select>
+      </label>
+      <label class="set-row">
+        <span>버튼 투명도</span>
+        <input type="range" data-setting="btnOpacity" min="0.2" max="1" step="0.05">
+        <output data-out="btnOpacity" data-unit="%"></output>
+      </label>
+      <label class="set-row check"><input type="checkbox" data-setting="swap"><span>버튼 좌우 바꾸기 <small>방향키를 왼쪽, A·Z·X·C·Space를 오른쪽으로</small></span></label>
+      <label class="set-row check"><input type="checkbox" data-setting="vibrate"><span>진동 <small>안드로이드만 지원</small></span></label>
+
+      <h3>화면 · 소리</h3>
+      <label class="set-row check"><input type="checkbox" data-setting="ghost"><span>고스트(떨어질 위치) 표시</span></label>
+      <label class="set-row check"><input type="checkbox" data-setting="sound"><span>효과음</span></label>
+      <label class="set-row">
+        <span>음량</span>
+        <input type="range" data-setting="volume" min="0" max="1" step="0.05">
+        <output data-out="volume" data-unit="%"></output>
+      </label>
+      <label class="set-row check"><input type="checkbox" data-setting="autoFullscreen"><span>게임 들어갈 때 전체화면 <small>안드로이드</small></span></label>
+
+      <h3>키보드 (PC)</h3>
+      <p class="muted">← → 이동 · ↓ 소프트드롭 · Space 하드드롭 · ↑ 또는 X 시계 회전 · Z 반시계 · A 180° · C 또는 Shift 홀드 · Esc 메뉴</p>
+
+      <button id="btn-settings-reset" class="btn ghost">기본값으로 되돌리기</button>
+    </div>
+  </section>
+
+</div>
+
+<!-- 공용 모달 -->
+<div id="modal" class="modal" hidden>
+  <div class="card">
+    <h2 id="modal-title"></h2>
+    <div id="modal-body"></div>
+    <div id="modal-buttons" class="modal-buttons"></div>
+  </div>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+<div id="net-banner" class="net-banner" hidden>연결이 끊겼어요. 다시 연결하는 중…</div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
